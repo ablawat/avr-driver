@@ -1,0 +1,8 @@
+.INCLUDE "drv5057/define/drv5057-define.inc"
+
+;**
+;** @brief  Device Sensitivity Version
+;**
+;** @value  DRV5057_SENSITIVITY_VERSION_[OPTION]
+;**
+.EQU CONFIG_DRV5057_SENSITIVITY_VERSION = DRV5057_SENSITIVITY_VERSION_A1Z1
