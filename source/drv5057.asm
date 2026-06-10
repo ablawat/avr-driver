@@ -78,6 +78,9 @@ drv5057_get_density:        ; load pointer of data head index
                             ldi     YH, HIGH (drv5057_data_head)
                             ldi     YL, LOW  (drv5057_data_head)
 
+                            ; global interrupt disable
+                            cli
+
                             ; read data head index
                             ld      TEMPL, Y                    ; get data byte from head pointer
 
@@ -102,12 +105,67 @@ drv5057_get_density_br1:    ; get data index multiplied by size
                             ld      TEMPH, Y+                   ; read data from buffer
                             st      X+, TEMPH                   ; write data at output pointer
 
-                            ; move data index to next value
-                            inc     TEMPL                       ; increment current index
+                            ; move data index to previous position
+                            dec     TEMPL                       ; decrement current index
                             andi    TEMPL, 3                    ; remainder of division by buffer length
 
                             ; check for last value to get
                             dec     ARG1                        ; decrease number of values to get
                             brne    drv5057_get_density_br1     ; repeat when not all bytes has been sent
 
+                            ; global interrupt enable
+                            sei
+
                             ret
+
+;**********************************************************************************************;
+; @brief    : Timer/Counter B - Capture Interrupt Service Routine
+;
+; @use      : INT_TEMPL
+;**********************************************************************************************;
+tcb0_capture_isr:   ; save status register
+                    in      INT_TEMPL, CPU_SREG
+                    push    INT_TEMPL
+
+                    ; save pointer register pair
+                    push    XL
+                    push    XH
+
+                    ; load pointer of data index
+                    ldi     XH, HIGH (drv5057_data_head)
+                    ldi     XL, LOW  (drv5057_data_head)
+
+                    ; read data index
+                    ld      INT_TEMPL, X                    ; get byte from head
+
+                    ; move data index to last position
+                    inc     INT_TEMPL                       ; increment current index
+                    andi    INT_TEMPL, 3                    ; remainder of division by buffer length
+
+                    ; write data index
+                    st      X+, INT_TEMPL                   ; set byte into head
+
+                    lsl     INT_TEMPL                       ; multiple by two
+
+                    ; calculate pointer to data
+                    add     XL, INT_TEMPL
+                    adc     XH, INT_TEMPL
+                    sub     XH, INT_TEMPL
+
+                    ; read measurement result low byte
+                    lds     INT_TEMPL, TCB0_CCMPL           ; get data low byte
+                    st      X+, INT_TEMPL                   ; store data at output pointer
+
+                    ; read measurement result high byte
+                    lds     INT_TEMPL, TCB0_CCMPH           ; get data high byte
+                    st      X+, INT_TEMPL                   ; store data at output pointer
+
+                    ; restore pointer register pair
+                    pop     XH
+                    pop     XL
+
+                    ; restore status register
+                    pop     INT_TEMPL
+                    out     CPU_SREG, INT_TEMPL
+
+                    reti
