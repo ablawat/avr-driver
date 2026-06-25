@@ -41,25 +41,25 @@ drv5057_data_buff:  .BYTE   DRV5057_DATA_BUFF_SIZE
 ; @input    : none
 ; @output   : none
 ;
-; @use      : XH:XL TEMPH TEMPL
+; @use      : XH:XL TEMP1:TEMP0
 ;**********************************************************************************************;
 drv5057_init:       ; load pointer of data head index
                     ldi     XH, HIGH (drv5057_data_head)
                     ldi     XL, LOW  (drv5057_data_head)
 
                     ; reset data head index
-                    clr     TEMPL                           ; set value to zero
-                    st      X+, TEMPL                       ; write into head index
+                    clr     TEMP0                           ; set value to zero
+                    st      X+, TEMP0                       ; write into head index
 
                     ; set data buffer to invalid
-                    ser     TEMPL                           ; set value to invalid
-                    ldi     TEMPH, DRV5057_DATA_BUFF_SIZE   ; get buffer size
+                    ser     TEMP0                           ; set value to invalid
+                    ldi     TEMP1, DRV5057_DATA_BUFF_SIZE   ; get buffer size
 
 drv5057_init_br1:   ; write invalid value
-                    st      X+, TEMPL                       ; write into buffer
+                    st      X+, TEMP0                       ; write into buffer
 
                     ; check for last byte to write
-                    dec     TEMPH                           ; decrease number of bytes
+                    dec     TEMP1                           ; decrease number of bytes
                     brne    drv5057_init_br1                ; repeat when not all bytes has been set
 
                     ret
@@ -67,12 +67,12 @@ drv5057_init_br1:   ; write invalid value
 ;**********************************************************************************************;
 ; @brief    : Reads Measured Magnetic Flux Density
 ;
-; @param    : ARG1  :  8-bit - a length of data to receive
 ; @param    : XH:XL : 16-bit - a start pointer of data to receive
+; @param    : ARG0  :  8-bit - a length of data to receive
 ;
 ; @return   : DS(X) : memory of length ARG1
 ;
-; @use      : YH:YL TEMPH TEMPL
+; @use      : YH:YL TEMP1:TEMP0
 ;**********************************************************************************************;
 drv5057_get_density:        ; load pointer of data head index
                             ldi     YH, HIGH (drv5057_data_head)
@@ -82,35 +82,35 @@ drv5057_get_density:        ; load pointer of data head index
                             cli
 
                             ; read data head index
-                            ld      TEMPL, Y                    ; get data byte from head pointer
+                            ld      TEMP0, Y                    ; get data byte from head pointer
 
 drv5057_get_density_br1:    ; get data index multiplied by size
-                            mov     TEMPH, TEMPL                ; get current index
-                            lsl     TEMPH                       ; multiple by two
+                            mov     TEMP1, TEMP0                ; get current index
+                            lsl     TEMP1                       ; multiple by two
 
                             ; load pointer of data buffer
                             ldi     YH, HIGH (drv5057_data_buff)
                             ldi     YL, LOW  (drv5057_data_buff)
 
                             ; calculate pointer to data
-                            add     YL, TEMPH
-                            adc     YH, TEMPH
-                            sub     YH, TEMPH
+                            add     YL, TEMP1
+                            adc     YH, TEMP1
+                            sub     YH, TEMP1
 
                             ; get data low byte
-                            ld      TEMPH, Y+                   ; read data from buffer
-                            st      X+, TEMPH                   ; write data at output pointer
+                            ld      TEMP1, Y+                   ; read data from buffer
+                            st      X+, TEMP1                   ; write data at output pointer
 
                             ; get data high byte
-                            ld      TEMPH, Y+                   ; read data from buffer
-                            st      X+, TEMPH                   ; write data at output pointer
+                            ld      TEMP1, Y+                   ; read data from buffer
+                            st      X+, TEMP1                   ; write data at output pointer
 
                             ; move data index to previous position
-                            dec     TEMPL                       ; decrement current index
-                            andi    TEMPL, 3                    ; remainder of division by buffer length
+                            dec     TEMP0                       ; decrement current index
+                            andi    TEMP0, 3                    ; remainder of division by buffer length
 
                             ; check for last value to get
-                            dec     ARG1                        ; decrease number of values to get
+                            dec     ARG0                        ; decrease number of values to get
                             brne    drv5057_get_density_br1     ; repeat when not all bytes has been sent
 
                             ; global interrupt enable
@@ -121,51 +121,57 @@ drv5057_get_density_br1:    ; get data index multiplied by size
 ;**********************************************************************************************;
 ; @brief    : Timer/Counter B - Capture Interrupt Service Routine
 ;
-; @use      : INT_TEMPL
+; @use      : XH:XL TEMP0
 ;**********************************************************************************************;
-tcb0_capture_isr:   ; save status register
-                    in      INT_TEMPL, CPU_SREG
-                    push    INT_TEMPL
+TCB_CAPTURE_ISR_NAME(0):    ; save temporary register
+                            push    TEMP0
 
-                    ; save pointer register pair
-                    push    XL
-                    push    XH
+                            ; save status register
+                            in      TEMP0, CPU_SREG
+                            push    TEMP0
 
-                    ; load pointer of data index
-                    ldi     XH, HIGH (drv5057_data_head)
-                    ldi     XL, LOW  (drv5057_data_head)
+                            ; save pointer register pair
+                            push    XL
+                            push    XH
 
-                    ; read data index
-                    ld      INT_TEMPL, X                    ; get byte from head
+                            ; load pointer of data index
+                            ldi     XH, HIGH (drv5057_data_head)
+                            ldi     XL, LOW  (drv5057_data_head)
 
-                    ; move data index to last position
-                    inc     INT_TEMPL                       ; increment current index
-                    andi    INT_TEMPL, 3                    ; remainder of division by buffer length
+                            ; read data index
+                            ld      TEMP0, X                    ; get byte from head
 
-                    ; write data index
-                    st      X+, INT_TEMPL                   ; set byte into head
+                            ; move data index to last position
+                            inc     TEMP0                       ; increment current index
+                            andi    TEMP0, 3                    ; remainder of division by buffer length
 
-                    lsl     INT_TEMPL                       ; multiple by two
+                            ; write data index
+                            st      X+, TEMP0                   ; set byte into head
 
-                    ; calculate pointer to data
-                    add     XL, INT_TEMPL
-                    adc     XH, INT_TEMPL
-                    sub     XH, INT_TEMPL
+                            lsl     TEMP0                       ; multiple by two
 
-                    ; read measurement result low byte
-                    lds     INT_TEMPL, TCB0_CCMPL           ; get data low byte
-                    st      X+, INT_TEMPL                   ; store data at output pointer
+                            ; calculate pointer to data
+                            add     XL, TEMP0
+                            adc     XH, TEMP0
+                            sub     XH, TEMP0
 
-                    ; read measurement result high byte
-                    lds     INT_TEMPL, TCB0_CCMPH           ; get data high byte
-                    st      X+, INT_TEMPL                   ; store data at output pointer
+                            ; read measurement result low byte
+                            lds     TEMP0, TCB0_CCMPL           ; get data low byte
+                            st      X+, TEMP0                   ; store data at output pointer
 
-                    ; restore pointer register pair
-                    pop     XH
-                    pop     XL
+                            ; read measurement result high byte
+                            lds     TEMP0, TCB0_CCMPH           ; get data high byte
+                            st      X+, TEMP0                   ; store data at output pointer
 
-                    ; restore status register
-                    pop     INT_TEMPL
-                    out     CPU_SREG, INT_TEMPL
+                            ; restore pointer register pair
+                            pop     XH
+                            pop     XL
 
-                    reti
+                            ; restore status register
+                            pop     TEMP0
+                            out     CPU_SREG, TEMP0
+
+                            ; restore temporary register
+                            pop     TEMP0
+
+                            reti
