@@ -9,7 +9,7 @@
 ; @section : Include File                                                                      ;
 ;**********************************************************************************************;
 
-.INCLUDE "twi/define/tmp275-register.inc"
+.INCLUDE "tmp275/define/tmp275-register.inc"
 
 .INCLUDE "macro/register.inc"
 .INCLUDE "macro/config.inc"

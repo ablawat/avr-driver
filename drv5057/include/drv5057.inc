@@ -6,7 +6,7 @@
 ; @section : Include File                                                                      ;
 ;**********************************************************************************************;
 
-.INCLUDE "drv5057/config/drv5057-config.inc"
+.INCLUDE "config/driver/drv5057/drv5057-config.inc"
 
 ; @brief Configuration Marker
 .EQU DRV5057_CONFIG_DEFINE = 1
